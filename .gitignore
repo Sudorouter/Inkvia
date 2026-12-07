@@ -17,6 +17,7 @@
 .env.*.local
 .env.development
 .env.production
+.env.compose
 # 如需公开配置模板，请手动维护 .env.example（不含真实 key）
 
 # ---- 媒体 / 导入导出 / 发布包（本地存储，体积大，勿入库）----

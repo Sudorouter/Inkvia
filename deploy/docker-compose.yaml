@@ -1,0 +1,52 @@
+services:
+  init:
+    image: inkvia:latest
+    env_file: .env
+    # profiles: [ "init" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - "./data:/data:rw"
+    command:
+      - sh
+      - -c
+      - |
+        # tail -f /dev/null
+        node scripts/ctr_bootstrap.cjs
+        node scripts/runtime-command.cjs production node_modules/prisma/build/index.js migrate deploy
+        node scripts/runtime-command.cjs production node_modules/prisma/build/index.js db execute --schema prisma/schema.prisma --file config/deploy/online-indexes/generation-request-key.sql
+
+  app:
+    image: inkvia:latest
+    env_file: .env
+    ports:
+      - "3003:3000"
+    volumes:
+      - "./data:/data"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/readiness', {redirect: 'error'}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: inkvia
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      INKVIA_DB_INSTANCE_ID: ${INKVIA_DB_INSTANCE_ID}
+    ports:
+      - "5436:5432"
+    volumes:
+      - ./pg-data:/var/lib/postgresql/data
+      - ./init/init-db.sql:/docker-entrypoint-initdb.d/10-inkvia.sql
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "root", "-d", "inkvia" ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
