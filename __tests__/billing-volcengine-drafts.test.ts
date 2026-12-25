@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 vi.mock("@/lib/prisma", () => ({ default: {}, prisma: {} }));
 import { upsertUsageLedgerForGeneration } from "@/lib/billing-ledger";
+import { getBillingCatalog } from "@/lib/billing/catalog";
+import { EMPTY_BILLING_SETTINGS } from "@/lib/billing/money";
 import { parseDraftFile } from "@/lib/billing/drafts";
 import { mapSeedreamSize } from "@/lib/image-edit-helpers";
 const drafts = parseDraftFile(JSON.parse(fs.readFileSync("__tests__/fixtures/billing/volcengine-cny-price-drafts-20260922.json", "utf8")));
@@ -16,6 +18,24 @@ async function settle(model: string, params: any, omitInputPrice = false) {
   });
 }
 describe("Volcengine verified price drafts", () => {
+  it.each([
+    ["dreamina-2-0", ["480p", "720p", "1080p", "4k"]],
+    ["dreamina-2-0-fast", ["480p", "720p"]],
+    ["dreamina-2-0-mini", ["480p", "720p"]],
+  ] as const)("exposes independent token price slots for %s", async (model, resolutions) => {
+    const db = {
+      appSetting: { findUnique: async () => null },
+      billingPriceRule: { findMany: async () => [] },
+    };
+    const [entry] = await getBillingCatalog(EMPTY_BILLING_SETTINGS, new Date(), db, { provider: "volcengine", model });
+    expect(entry).toMatchObject({ model, enabled: true, complete: false });
+    expect(entry.slots.map(({ conditions, unitType }) => ({ conditions, unitType }))).toEqual(
+      resolutions.flatMap(resolution => ["true", "false"].map(inputContainsVideo => ({
+        conditions: { resolution, inputContainsVideo }, unitType: "million_token",
+      }))),
+    );
+  });
+
   it.each([["720p","image",70],["720p","video",42],["1080p","image",77],["1080p","video",46]])("prices Seedance 2.5 %s with %s", async (resolution,kind,amount) => {
     const result = await settle("doubao-seedance-2-5-260628",{resolution,referenceAssets:[{kind,url:"https://example.test/asset"}],usage:{completion_tokens:1000000}});
     expect(result.amount.toNumber()).toBe(amount);

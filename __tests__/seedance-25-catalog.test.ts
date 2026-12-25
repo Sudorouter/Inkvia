@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { mergeSavedProvidersWithBuiltins } from "@/lib/providers/registry";
+import { getProviderModelCapability, isProviderModelEnabled } from "@/lib/providers/model-availability";
 import {
   getVideoModelSpec,
+  getVideoReferenceLimits,
   isVolcengineVideoModel,
+  normalizeVideoModelId,
   sora2Models,
 } from "@/lib/sora2";
 
@@ -73,7 +76,7 @@ describe("Seedance 2.5 catalog isolation", () => {
     expect(sora2Models.some((model) => model.id === "doubao-seedance-1-5-pro-251215")).toBe(false);
   });
 
-  it("normalizes a saved Volcengine model list and backfills only Seedance 2.5", () => {
+  it("normalizes a saved Volcengine model list and backfills Seedance 2.5 and Dreamina", () => {
     const savedVideoModels = ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"];
     const providers = mergeSavedProvidersWithBuiltins([{
       id: "volcengine",
@@ -93,6 +96,29 @@ describe("Seedance 2.5 catalog isolation", () => {
     expect(providers.find((provider) => provider.id === "volcengine")?.videoModels).toEqual([
       "doubao-seedance-2-0",
       SEEDANCE_25_MODEL,
+      "dreamina-2-0",
+      "dreamina-2-0-fast",
+      "dreamina-2-0-mini",
     ]);
+    for (const id of ["dreamina-2-0", "dreamina-2-0-fast", "dreamina-2-0-mini"]) {
+      expect(isProviderModelEnabled(providers, "video", id)).toBe(true);
+      expect(getProviderModelCapability("volcengine", "video", id)).toEqual({
+        adapterBacked: true, usages: ["创作", "批量", "画布"],
+      });
+    }
+  });
+});
+
+describe("Dreamina 2.0 official video catalog", () => {
+  it.each([
+    ["dreamina-2-0", "doubao-seedance-2-0-260128"],
+    ["dreamina-2-0-fast", "doubao-seedance-2-0-fast-260128"],
+    ["dreamina-2-0-mini", "doubao-seedance-2-0-mini-260615"],
+  ])("pairs %s with the capabilities of %s", (id, seedanceModel) => {
+    const spec = getVideoModelSpec(id);
+    expect(spec).toEqual({ ...getVideoModelSpec(seedanceModel), id, label: spec.label, upstreamModelId: id });
+    expect(getVideoReferenceLimits(id)).toEqual(getVideoReferenceLimits(seedanceModel));
+    expect(isVolcengineVideoModel(id)).toBe(true);
+    expect(normalizeVideoModelId(id)).toBe(id);
   });
 });

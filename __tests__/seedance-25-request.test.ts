@@ -81,6 +81,9 @@ describe("Seedance 2.5 official request contract", () => {
     ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"],
     ["doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-fast"],
     ["doubao-seedance-2-0-mini-260615", "doubao-seedance-2-0-mini"],
+    ["dreamina-2-0", "dreamina-2-0"],
+    ["dreamina-2-0-fast", "dreamina-2-0-fast"],
+    ["dreamina-2-0-mini", "dreamina-2-0-mini"],
   ] as const)("sends %s as %s with the existing 2.0 request parameters", async (model, upstreamModelId) => {
     await seedanceCreateTask({
       model,
@@ -91,10 +94,12 @@ describe("Seedance 2.5 official request contract", () => {
         { type: "audio", role: "reference_audio", url: "https://cdn.example/reference.mp3" },
       ],
       duration: -1,
+      seed: 123,
+      cameraFixed: true,
       generateAudio: false,
       omniReferenceTaskType: "extend",
       outputFormat: "mov",
-    } as any);
+    });
 
     const request = mocks.axiosWithProviderEgress.mock.calls[0][1];
     expect(mocks.axiosWithProviderEgress.mock.calls[0][2]).toEqual({ publicModelId: upstreamModelId });

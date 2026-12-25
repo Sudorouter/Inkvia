@@ -28,7 +28,7 @@ import {
   type ToolboxModelProvider,
 } from "@/lib/toolbox-models";
 import type { ProviderConfig, ProviderEgressMode, ProviderProtocol, ResolvedProvider } from "./types";
-import { SEEDANCE_25_MODEL_ID, APIMART_SEEDANCE_25_UPSTREAM_MODEL } from "@/lib/sora2";
+import { SEEDANCE_25_MODEL_ID, APIMART_SEEDANCE_25_UPSTREAM_MODEL, DREAMINA_20_MODEL_IDS } from "@/lib/sora2";
 import { LEGACY_AICOMING_MINIMAX_H3_UPSTREAM_MODEL } from "@/lib/minimax-models";
 import { APIMART_GPT_IMAGE_25_UPSTREAM_MODELS } from "@/lib/apimart-gpt-image-25";
 import { APIMART_GPT_IMAGE_26_UPSTREAM_MODELS, APIMART_NANO_BANANA_PRO_UPSTREAM_MODEL } from "@/lib/apimart-image-models";
@@ -370,6 +370,7 @@ export function mergeSavedProvidersWithBuiltins(saved: ProviderConfig[]): Provid
       merged.videoModels = Array.from(new Set([
         ...(normalizedProvider.videoModels ?? []),
         SEEDANCE_25_MODEL_ID,
+        ...Object.values(DREAMINA_20_MODEL_IDS),
       ]));
     }
     if (missingMode || validMode) delete merged.configurationError;

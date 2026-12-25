@@ -229,6 +229,9 @@ const MODEL_BINDINGS: Record<
   "doubao-seedance-2-0-260128": { ruleFamily: "seedance-2.0" },
   "doubao-seedance-2-0-fast-260128": { ruleFamily: "seedance-2.0" },
   "doubao-seedance-2-0-mini-260615": { ruleFamily: "seedance-2.0" },
+  "dreamina-2-0": { ruleFamily: "seedance-2.0" },
+  "dreamina-2-0-fast": { ruleFamily: "seedance-2.0" },
+  "dreamina-2-0-mini": { ruleFamily: "seedance-2.0" },
   "doubao-seedance-2.0-face": {
     ruleFamily: "seedance-2.0",
     allowRealPersonFace: true,

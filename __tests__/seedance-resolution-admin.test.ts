@@ -78,10 +78,32 @@ describe("Seedance resolution admin settings", () => {
       ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"],
       ["doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-fast"],
       ["doubao-seedance-2-0-mini-260615", "doubao-seedance-2-0-mini"],
+      ["dreamina-2-0", "dreamina-2-0"],
+      ["dreamina-2-0-fast", "dreamina-2-0-fast"],
+      ["dreamina-2-0-mini", "dreamina-2-0-mini"],
     ]) {
       expect(models.filter((model: any) => model.provider === "volcengine" && model.modelId === modelId))
         .toEqual([expect.objectContaining({ id })]);
     }
+  });
+
+  it("publishes Dreamina capabilities and manages model visibility independently", async () => {
+    const initial = await (await GET(request("GET"))).json();
+    const id = "dreamina-2-0";
+    expect(initial.models.find((model: any) => model.id === id)).toMatchObject({
+      provider: "volcengine", resolutionControls: ["1080p", "4k"],
+    });
+    expect(await isVideoModelVisible(id, "4k")).toBe(true);
+    expect(await isVideoModelVisible("dreamina-2-0-fast", "1080p")).toBe(false);
+    expect(await isVideoModelVisible("dreamina-2-0-mini", "720p")).toBe(true);
+
+    const response = await POST(request("POST", {
+      visibility: { ...initial.visibility, [id]: false },
+      resolutionVisibility: initial.resolutionVisibility,
+    }));
+    expect(response.status).toBe(200);
+    expect(await isVideoModelVisible(id, "720p")).toBe(false);
+    expect(await isVideoModelVisible("dreamina-2-0-mini", "720p")).toBe(true);
   });
 
   it("renders and submits only server-declared resolution controls", () => {

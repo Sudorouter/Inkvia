@@ -16,6 +16,7 @@ export type Sora2ModelId =
   | "seedance-2.5-apimart"
   | "doubao-seedance-2-0-fast-260128"
   | "doubao-seedance-2-0-mini-260615"
+  | Dreamina20ModelId
   | "doubao-seedance-2.0-face"
   | "doubao-seedance-2.0-fast-face"
   | "doubao-seedance-1-5-pro-251215"
@@ -58,6 +59,12 @@ export type Sora2ModelSpec = {
 };
 
 export const SEEDANCE_20_MODEL_ID = "doubao-seedance-2-0-260128" as const;
+export const DREAMINA_20_MODEL_IDS = {
+  standard: "dreamina-2-0",
+  fast: "dreamina-2-0-fast",
+  mini: "dreamina-2-0-mini",
+} as const;
+export type Dreamina20ModelId = (typeof DREAMINA_20_MODEL_IDS)[keyof typeof DREAMINA_20_MODEL_IDS];
 export const SEEDANCE_25_MODEL_ID = "doubao-seedance-2-5-260628" as const;
 export const APIMART_SEEDANCE_25_MODEL_ID = "seedance-2.5-apimart" as const;
 export const APIMART_SEEDANCE_25_UPSTREAM_MODEL = "seedance-2.5" as const;
@@ -66,26 +73,41 @@ export function isSeedance25VideoModel(model: string) {
   return model === SEEDANCE_25_MODEL_ID || model === APIMART_SEEDANCE_25_MODEL_ID;
 }
 
+const seedance20Standard: Sora2ModelSpec = {
+  id: SEEDANCE_20_MODEL_ID,
+  label: "Seedance 2.0",
+  provider: "volcengine",
+  upstreamModelId: "doubao-seedance-2-0",
+  supportedInputModes: ["multimodal", "first_last_frame", "first_frame", "text_to_video"],
+  supportsGenerateAudio: true,
+  supportsWebSearch: true,
+  supportedResolutions: ["480p", "720p", "1080p", "4k"],
+  // 图生视频按首帧图选比例，文生视频按提示词选比例。
+  supportedRatios: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+  minDurationSeconds: 4,
+  maxDurationSeconds: 15,
+  allowAutoDuration: true,
+  supportsReferenceAudio: true,
+  referenceLimits: { images: 9, videos: 3, audios: 3, total: 15, standaloneAudio: false },
+};
+const seedance20Mini: Sora2ModelSpec = {
+  ...seedance20Standard,
+  id: "doubao-seedance-2-0-mini-260615",
+  label: "Seedance 2.0 Mini",
+  upstreamModelId: "doubao-seedance-2-0-mini",
+  supportedResolutions: ["480p", "720p"],
+};
+const seedance20Fast: Sora2ModelSpec = {
+  ...seedance20Standard,
+  id: "doubao-seedance-2-0-fast-260128",
+  label: "Seedance 2.0 Fast",
+  upstreamModelId: "doubao-seedance-2-0-fast",
+  supportedInputModes: ["first_last_frame", "first_frame", "multimodal", "text_to_video"],
+  supportedResolutions: ["480p", "720p"],
+};
+
 const videoModelSpecs: Sora2ModelSpec[] = [
-  {
-    id: SEEDANCE_20_MODEL_ID,
-    label: "Seedance 2.0",
-    provider: "volcengine",
-    upstreamModelId: "doubao-seedance-2-0",
-    supportedInputModes: ["multimodal", "first_last_frame", "first_frame", "text_to_video"],
-    supportsGenerateAudio: true,
-    supportsWebSearch: true,
-    // 仅 Seedance 2.0（非 Fast）支持 4k（10bit / H.265）
-    supportedResolutions: ["480p", "720p", "1080p", "4k"],
-    // adaptive：按输入自动选比例（图生视频按首帧图，文生视频按提示词）
-    supportedRatios: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-    minDurationSeconds: 4,
-    maxDurationSeconds: 15,
-    allowAutoDuration: true,
-    supportsReferenceAudio: true,
-    // 官方 2.0 多模态参考上限；音频不能单独作为唯一参考。
-    referenceLimits: { images: 9, videos: 3, audios: 3, total: 15, standaloneAudio: false }
-  },
+  seedance20Standard,
   {
     id: SEEDANCE_25_MODEL_ID,
     label: "Seedance 2.5",
@@ -121,38 +143,25 @@ const videoModelSpecs: Sora2ModelSpec[] = [
     supportedOutputFormats: ["mp4", "mov"],
     supportedOmniReferenceTaskTypes: ["auto", "edit", "extend"]
   },
+  seedance20Fast,
+  seedance20Mini,
   {
-    id: "doubao-seedance-2-0-fast-260128",
-    label: "Seedance 2.0 Fast",
-    provider: "volcengine",
-    upstreamModelId: "doubao-seedance-2-0-fast",
-    supportedInputModes: ["first_last_frame", "first_frame", "multimodal", "text_to_video"],
-    supportsGenerateAudio: true,
-    supportsWebSearch: true,
-    supportedResolutions: ["480p", "720p"],
-    supportedRatios: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-    minDurationSeconds: 4,
-    maxDurationSeconds: 15,
-    allowAutoDuration: true,
-    supportsReferenceAudio: true,
-    referenceLimits: { images: 9, videos: 3, audios: 3, total: 15, standaloneAudio: false },
+    ...seedance20Standard,
+    id: DREAMINA_20_MODEL_IDS.standard,
+    label: "Dreamina 2.0",
+    upstreamModelId: DREAMINA_20_MODEL_IDS.standard,
   },
   {
-    // API 预计 2026-06-25 开放调用；属 2.0 系列，但不支持 1080p / 4k（同 Fast，仅到 720p）
-    id: "doubao-seedance-2-0-mini-260615",
-    label: "Seedance 2.0 Mini",
-    provider: "volcengine",
-    upstreamModelId: "doubao-seedance-2-0-mini",
-    supportedInputModes: ["multimodal", "first_last_frame", "first_frame", "text_to_video"],
-    supportsGenerateAudio: true,
-    supportsWebSearch: true,
-    supportedResolutions: ["480p", "720p"],
-    supportedRatios: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-    minDurationSeconds: 4,
-    maxDurationSeconds: 15,
-    allowAutoDuration: true,
-    supportsReferenceAudio: true,
-    referenceLimits: { images: 9, videos: 3, audios: 3, total: 15, standaloneAudio: false },
+    ...seedance20Fast,
+    id: DREAMINA_20_MODEL_IDS.fast,
+    label: "Dreamina 2.0 Fast",
+    upstreamModelId: DREAMINA_20_MODEL_IDS.fast,
+  },
+  {
+    ...seedance20Mini,
+    id: DREAMINA_20_MODEL_IDS.mini,
+    label: "Dreamina 2.0 Mini",
+    upstreamModelId: DREAMINA_20_MODEL_IDS.mini,
   },
   {
     id: "doubao-seedance-2.0-face",
@@ -273,14 +282,7 @@ export function mapAspectRatioLabelToValue(label: string): Sora2AspectValue {
 }
 
 export function isSeedance20VideoModel(model: string): boolean {
-  const v = String(model || "").trim();
-  return (
-    v === "doubao-seedance-2-0-260128" ||
-    v === "doubao-seedance-2-0-fast-260128" ||
-    v === "doubao-seedance-2-0-mini-260615" ||
-    v === "doubao-seedance-2.0-face" ||
-    v === "doubao-seedance-2.0-fast-face"
-  );
+  return getSeedanceMediaPolicy(String(model || ""))?.ruleFamily === "seedance-2.0";
 }
 
 export function isSeedance15ProVideoModel(model: string): boolean {
@@ -294,10 +296,7 @@ export function isSeedance10ProVideoModel(model: string): boolean {
 export function isVolcengineVideoModel(model: string): boolean {
   const v = String(model || "").trim();
   return (
-    v === "doubao-seedance-2-0-260128" ||
-    v === SEEDANCE_25_MODEL_ID ||
-    v === "doubao-seedance-2-0-fast-260128" ||
-    v === "doubao-seedance-2-0-mini-260615" ||
+    videoModelSpecs.some((spec) => spec.id === v && spec.provider === "volcengine") ||
     isSeedance15ProVideoModel(v) ||
     isSeedance10ProVideoModel(v)
   );

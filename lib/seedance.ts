@@ -13,6 +13,7 @@ import {
   isVolcengineVideoModel,
   modelSupportsGenerateAudio,
   SEEDANCE_25_MODEL_ID,
+  type Dreamina20ModelId,
   type SeedanceOmniReferenceTaskType,
   type SeedanceOutputFormat,
 } from "@/lib/sora2";
@@ -22,6 +23,7 @@ export type SeedanceModelId =
   | "doubao-seedance-2-5-260628"
   | "doubao-seedance-2-0-fast-260128"
   | "doubao-seedance-2-0-mini-260615"
+  | Dreamina20ModelId
   | "doubao-seedance-1-5-pro-251215"
   | "doubao-seedance-1-0-pro-250528";
 

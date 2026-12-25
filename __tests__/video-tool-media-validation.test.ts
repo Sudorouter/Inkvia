@@ -965,18 +965,20 @@ describe("video tool media provider validation", () => {
     expect(mocks.seedanceCreateTask).not.toHaveBeenCalled();
   });
 
-  it("allows the official 15-reference mix for the exact Seedance 2.0 model", async () => {
+  it.each([
+    "doubao-seedance-2-0-260128", "dreamina-2-0", "dreamina-2-0-fast", "dreamina-2-0-mini",
+  ])("passes 15 references and the selected model to the official adapter for %s", async (model) => {
     mocks.preparedInputs = [
       ...Array.from({ length: 9 }, (_, index) => numberedMedia(index + 1, "image")),
       ...Array.from({ length: 3 }, (_, index) => numberedMedia(index + 10, "video")),
       ...Array.from({ length: 3 }, (_, index) => numberedMedia(index + 13, "audio")),
     ];
 
-    await createVideoGeneration(
-      request("doubao-seedance-2-0-260128", "multimodal")
-    );
+    await createVideoGeneration(request(model, "multimodal"));
 
-    expect(mocks.seedanceCreateTask.mock.calls[0][0].mediaFiles).toHaveLength(15);
+    const submitted = mocks.seedanceCreateTask.mock.calls[0][0];
+    expect(submitted.model).toBe(model);
+    expect(submitted.mediaFiles).toHaveLength(15);
   });
 
   it("rejects standalone audio for exact Seedance 2.0 but accepts it for Seedance 2.5", async () => {

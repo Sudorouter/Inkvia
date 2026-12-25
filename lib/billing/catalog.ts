@@ -6,7 +6,7 @@ import prisma from "@/lib/prisma";
 import { isMidjourneyV8Model } from "@/lib/midjourney-v8";
 import { TOOLBOX_MODEL_DEFINITIONS } from "@/lib/toolbox-models";
 import { getImageModelParams } from "@/lib/generation/image-model-params";
-import { sora2Models } from "@/lib/sora2";
+import { isSeedance20VideoModel, SEEDANCE_25_MODEL_ID, sora2Models } from "@/lib/sora2";
 import { getRegisteredProviders } from "@/lib/providers/registry";
 import { isRetiredProviderModel } from "@/lib/providers/retired-models";
 import { isProviderModelEnabled } from "@/lib/providers/model-availability";
@@ -294,15 +294,10 @@ export async function getBillingCatalog(
                   ),
               }
             : {}),
-          ...([
-            "doubao-seedance-2-0-260128",
-            "doubao-seedance-2-0-fast-260128",
-            "doubao-seedance-2-0-mini-260615",
-            "doubao-seedance-2-5-260628",
-          ].includes(entry.model)
+          ...(entry.provider === "volcengine" && (isSeedance20VideoModel(entry.model) || entry.model === SEEDANCE_25_MODEL_ID)
             ? { inputContainsVideo: ["true", "false"] }
             : {}),
-          ...(entry.model === "doubao-seedance-2-5-260628"
+          ...(entry.model === SEEDANCE_25_MODEL_ID
             ? { inputContainsReferenceMedia: ["true", "false"] }
             : {}),
         });

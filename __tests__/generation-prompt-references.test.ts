@@ -10,6 +10,7 @@ const media: GenerationPromptMedia[] = [
 ];
 const ordinalVideoModels = new Set([
   "doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-mini-260615",
+  "dreamina-2-0", "dreamina-2-0-fast", "dreamina-2-0-mini",
   "doubao-seedance-2.0-face", "doubao-seedance-2.0-fast-face",
   "minimax-h3", "minimax-h3-max",
 ]);
