@@ -16,4 +16,12 @@ describe("user model display names", () => {
     expect(params).toEqual({ gptImage25Mode: "sunburst" });
     expect(resolveModelDisplayName("gpt-image-2.5-aicoming-haiya", names)).toBe("海芽图像");
   });
+  it.each([
+    ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"],
+    ["doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-fast"],
+    ["doubao-seedance-2-0-mini-260615", "doubao-seedance-2-0-mini"],
+  ])("displays %s as %s unless a custom name is configured", (model, displayId) => {
+    expect(resolveModelDisplayName(model, {})).toBe(displayId);
+    expect(resolveModelDisplayName(model, { [model]: "自定义名称" })).toBe("自定义名称");
+  });
 });

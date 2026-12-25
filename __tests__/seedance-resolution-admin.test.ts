@@ -72,6 +72,18 @@ describe("Seedance resolution admin settings", () => {
       .toEqual({ "2k": false });
   });
 
+  it("exposes the short official model IDs while settings use the existing keys", async () => {
+    const { models } = await (await GET(request("GET"))).json();
+    for (const [id, modelId] of [
+      ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"],
+      ["doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-fast"],
+      ["doubao-seedance-2-0-mini-260615", "doubao-seedance-2-0-mini"],
+    ]) {
+      expect(models.filter((model: any) => model.provider === "volcengine" && model.modelId === modelId))
+        .toEqual([expect.objectContaining({ id })]);
+    }
+  });
+
   it("renders and submits only server-declared resolution controls", () => {
     const source = readFileSync(resolve(process.cwd(), "components/admin/ImageEditModelsPanel.tsx"), "utf8");
     expect(source).toContain("resolutionControls");

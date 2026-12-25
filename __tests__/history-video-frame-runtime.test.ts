@@ -76,6 +76,24 @@ async function mount() {
 }
 
 describe("history video frame workflow", () => {
+  it("shows the short Seedance model ID in video results and job details", async () => {
+    const savedModel = "doubao-seedance-2-0-mini-260615";
+    const displayedModel = "doubao-seedance-2-0-mini";
+    records[0].model = savedModel;
+    await mount();
+
+    expect(host.textContent).toContain(displayedModel);
+    expect(host.textContent).not.toContain(savedModel);
+    const detailsButton = [...host.querySelectorAll("button")].find(button => button.textContent?.trim() === "详细信息");
+    expect(detailsButton).toBeDefined();
+    act(() => detailsButton!.click());
+
+    const dialog = document.querySelector('[role="dialog"][aria-label="视频任务详细信息"]');
+    expect(dialog).not.toBeNull();
+    const label = [...dialog!.querySelectorAll("div")].find(element => element.textContent === "模型");
+    expect(label?.nextElementSibling?.textContent).toBe(displayedModel);
+  });
+
   it.each(["current", "first", "last"])("does not play, pause or seek the video when choosing %s", async mode => {
     let finish!: (value: any) => void;
     mocks.capture.mockImplementation(() => new Promise(resolve => { finish = resolve; }));

@@ -240,6 +240,9 @@ export async function getToolboxModelsOverview() {
   return {
     models: configurableModelDefinitions().map((model) => ({
       ...model,
+      ...(model.category === "video" && model.provider === "volcengine" && model.upstreamModelId
+        ? { modelId: model.upstreamModelId }
+        : {}),
       defaultLabel: model.label,
       label: displayNames[model.id] || (() => {
         const selection = resolveGptImage25Selection(model.id);
