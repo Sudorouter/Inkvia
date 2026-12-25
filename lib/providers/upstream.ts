@@ -1,6 +1,7 @@
 import "server-only";
 import { isMiniMaxLlmModel } from "@/lib/minimax-llm-models";
 import { resolveBailianLlmBaseUrl } from "@/lib/bailian-llm-models";
+import { resolveSudorouterApiBaseUrl, SUDOROUTER_PROVIDER_ID } from "@/lib/gpt-image-25-models";
 
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
@@ -184,7 +185,10 @@ export async function listUpstreamModels(target: ResolvedDraftTarget): Promise<L
   try {
     const modelListPath = provider.id === "minimax" ? "v1/models" : "models";
     const baseUrl = provider.id === "bailian" ? resolveBailianLlmBaseUrl(provider.baseUrl) : provider.baseUrl;
-    const response = await fetchWithProviderEgress(decision, joinUrl(baseUrl, modelListPath), {
+    const url = provider.id === SUDOROUTER_PROVIDER_ID
+      ? new URL("models", resolveSudorouterApiBaseUrl(baseUrl)).toString()
+      : joinUrl(baseUrl, modelListPath);
+    const response = await fetchWithProviderEgress(decision, url, {
       method: "GET",
       headers: { Authorization: `Bearer ${provider.apiKey}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

@@ -38,6 +38,7 @@ import { sortAdminProviders } from "./order";
 import { MINIMAX_LLM_MODELS } from "@/lib/minimax-llm-models";
 import { BAILIAN_LLM_MODELS } from "@/lib/bailian-llm-models";
 import { BIGMODEL_BASE_URL, BIGMODEL_LLM_MODELS } from "@/lib/bigmodel-llm-models";
+import { SUDOROUTER_PROVIDER_ID } from "@/lib/gpt-image-25-models";
 
 export const SETTING_KEY_PROVIDERS = "providers.registry";
 const LEGACY_REAPI_PROVIDER_ID = "custom-gpt-image-2-official";
@@ -83,6 +84,7 @@ const BUILTIN_META: Record<string, BuiltinMeta> = {
   volcengine: { name: "火山引擎官方", protocol: "volcengine", baseUrl: () => getVolcengineArkBaseUrl(), envKeyName: "VOLCENGINE_ARK_API_KEY", egressMode: "direct", websiteUrl: "https://console.volcengine.com/ark" },
   "google-ai-studio": { name: "Google AI Studio", protocol: "gemini", baseUrl: () => String(process.env.GOOGLE_AI_STUDIO_BASE_URL || "").trim() || "https://generativelanguage.googleapis.com", envKeyName: "GOOGLE_AI_STUDIO_API_KEY", egressMode: "proxy", websiteUrl: "https://aistudio.google.com" },
   reapi: { name: "reAPI", protocol: "openai", baseUrl: () => String(process.env.REAPI_BASE_URL || "").trim() || "https://reapi.ai/api/v1", envKeyName: "", egressMode: "direct", defaultEnabled: false, websiteUrl: "https://reapi.ai" },
+  [SUDOROUTER_PROVIDER_ID]: { name: "Sudorouter", protocol: "openai", baseUrl: () => "https://hk.sudorouter.ai/", envKeyName: "SUDOROUTER_API_KEY", egressMode: "direct", defaultEnabled: false, websiteUrl: "https://hk.sudorouter.ai/" },
   "aicoming-haiya": { name: "海牙科技（AIComing）", protocol: "openai", baseUrl: () => String(process.env.AICOMING_HAIYA_BASE_URL || "").trim() || "https://api.aicoming.top/v1", envKeyName: "", egressMode: "direct", defaultEnabled: false, websiteUrl: "https://aicoming.top" },
   minimax: { name: "MiniMax 官方", protocol: "openai", baseUrl: () => "https://api.minimaxi.com", envKeyName: "", egressMode: "direct", defaultEnabled: false, websiteUrl: "https://platform.minimaxi.com" },
   [MEDIAKIT_PROVIDER]: { name: "火山引擎 AI MediaKit 官方", protocol: "volcengine", baseUrl: () => MEDIAKIT_BASE_URL, envKeyName: "", egressMode: "direct", defaultEnabled: false, websiteUrl: "https://console.volcengine.com" },

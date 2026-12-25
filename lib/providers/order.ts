@@ -2,7 +2,7 @@
 export const ADMIN_PROVIDER_ORDER = [
   "kie", "apimart", "reapi", "aicoming-haiya", "tuzi",
   "volcengine", "volcengine-mediakit", "google-ai-studio", "bailian", "work-fisher", "openrouter",
-  "minimax", "volcengine-speech", "deepseek", "bigmodel", "jiekou",
+  "minimax", "volcengine-speech", "deepseek", "bigmodel", "jiekou", "sudorouter",
 ] as const;
 
 export function sortAdminProviders<T extends { id: string; sortOrder?: number }>(providers: readonly T[]): T[] {

@@ -35,7 +35,7 @@ import {
   isTuziGptImage2SizeComboValid,
 } from "@/lib/tuzi-image-params";
 
-import { REAPI_GPT_IMAGE_25_MODEL_ID } from "@/lib/gpt-image-25-models";
+import { REAPI_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES, SUDOROUTER_GPT_IMAGE_25_RATIOS } from "@/lib/gpt-image-25-models";
 import { REAPI_GPT_IMAGE_25_RATIOS } from "@/lib/reapi-gpt-image-25";
 import { APIMART_GPT_IMAGE_25_MODEL_ID } from "@/lib/apimart-gpt-image-25";
 import { GPT_IMAGE_25_BACKGROUND_OPTIONS, supportsGptImage25Background, GPT_IMAGE_25_RATIOS, getGptImage25QualityOptions, isGptImageVariantModel } from "@/lib/gpt-image-25-models";
@@ -89,6 +89,7 @@ const ratioValuesByModel: Record<string, string[]> = {
   [APIMART_GPT_IMAGE_26_MODEL_ID]: [...GPT_IMAGE_25_RATIOS],
   [AICOMING_HAIYA_GPT_IMAGE_25_MODEL_ID]: [...AICOMING_GPT_IMAGE_25_RATIOS],
   [REAPI_GPT_IMAGE_25_MODEL_ID]: [...REAPI_GPT_IMAGE_25_RATIOS],
+  [SUDOROUTER_GPT_IMAGE_25_MODEL_ID]: SUDOROUTER_GPT_IMAGE_25_RATIOS,
   "gpt-image-2-jiekou": GPT_JIEKOU_RATIOS,
   [REAPI_GPT_IMAGE_2_MODEL_ID]: [...REAPI_GPT_IMAGE_2_RATIOS],
   [APIMART_MIDJOURNEY_V8_MODEL_ID]: [...MIDJOURNEY_V8_RATIOS],
@@ -112,6 +113,7 @@ const resolutionValuesByModel: Record<string, string[]> = {
   [APIMART_MIDJOURNEY_V8_MODEL_ID]: ["auto"],
   [MIDJOURNEY_V8_MODEL_ID]: ["auto"],
   [TUZI_GPT_IMAGE_2_MODEL_ID]: [...TUZI_GPT_IMAGE_2_RESOLUTIONS],
+  [SUDOROUTER_GPT_IMAGE_25_MODEL_ID]: ["1K"],
   "image 2": [...EASYROUTER_IMAGE_2_RESOLUTIONS],
   "nano-banana-2-lite": ["1K"],
   "gemini-3.1-flash-lite-image": ["1K"],
@@ -176,6 +178,7 @@ export function getImageModelParams(
   const defaultResolution = modelResolutions.some((item) => item.value === "2K") ? "2K" : modelResolutions[0]?.value || "1K";
   return {
     ...(isSeedream55Model(model) ? { maxReferences: 10 } : {}),
+    ...(model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID ? { maxReferences: SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES } : {}),
     aspectRatios,
     resolutions: modelResolutions,
     qualities,

@@ -67,6 +67,7 @@ const boundary = vi.hoisted(() => {
     apimartSubmitGptImageVariant: vi.fn(),
     apimartSubmitNanoBanana21: vi.fn(),
     aicomingHaiyaGenerateGptImage25: vi.fn(),
+    sudorouterGenerateGptImage25: vi.fn(),
     reapiSubmitGptImage25: vi.fn(),
     saveRemoteFile: vi.fn(),
     googleAiStudioGenerateImage: vi.fn(),
@@ -340,6 +341,10 @@ vi.mock("@/lib/google-ai-studio-image", () => ({
 }));
 vi.mock("@/lib/reapi-image", () => ({ REAPI_GPT_IMAGE_2_MODEL_ID: "gpt-image-2-official-reapi", reapiSubmitImage: vi.fn(), reapiSubmitGptImage25: boundary.reapiSubmitGptImage25 }));
 vi.mock("@/lib/aicoming-image", () => ({ aicomingHaiyaSubmitImage: vi.fn(), aicomingHaiyaSubmitNanoBananaPro: vi.fn(), aicomingHaiyaGenerateGptImage25: boundary.aicomingHaiyaGenerateGptImage25 }));
+vi.mock("@/lib/sudorouter-image", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/sudorouter-image")>(),
+  sudorouterGenerateGptImage25: boundary.sudorouterGenerateGptImage25,
+}));
 vi.mock("@/lib/apimart-image", () => ({
   apimartSubmitImage: vi.fn(),
   apimartSubmitNanoBanana21: boundary.apimartSubmitNanoBanana21,
@@ -359,7 +364,7 @@ vi.mock("@/lib/image-edit-models", () => ({
   DOUBAO_SEEDREAM_5_LITE_MODEL: "unused",
   DOUBAO_SEEDREAM_5_PRO_MODEL: "unused",
   GOOGLE_AI_STUDIO_FLASH_LITE_IMAGE_MODEL: "unused",
-  IMAGE_EDIT_MODEL_DEFINITIONS: [{ id: "doubao-seedream-5.5" }, { id: "gemini-3-pro-image-openrouter" }, { id: "nano-banana-2-1" }, { id: "gemini-nano-banana-2.1-apimart" }, { id: "gemini-nano-banana-2.1-openrouter" },{ id: "gpt-image-2-openrouter" }, { id: "gpt-image-2.5-sunburst-openrouter" },{ id: 'gemini-3-pro-image' }, { id: "google/nano-banana-edit" }, { id: "nano-banana-pro" }, { id: "gpt-image-2.5-apimart" }, { id: "gpt-image-2.6-apimart" }, { id: "gpt-image-2.5-aicoming-haiya" }, { id: "gpt-image-2.5-reapi" }, { id: "qwen-image-global-2.1" }, { id: "qwen-image-3.0" }],
+  IMAGE_EDIT_MODEL_DEFINITIONS: [{ id: "doubao-seedream-5.5" }, { id: "gemini-3-pro-image-openrouter" }, { id: "nano-banana-2-1" }, { id: "gemini-nano-banana-2.1-apimart" }, { id: "gemini-nano-banana-2.1-openrouter" },{ id: "gpt-image-2-openrouter" }, { id: "gpt-image-2.5-sunburst-openrouter" },{ id: 'gemini-3-pro-image' }, { id: "google/nano-banana-edit" }, { id: "nano-banana-pro" }, { id: "gpt-image-2.5-apimart" }, { id: "gpt-image-2.6-apimart" }, { id: "gpt-image-2.5-aicoming-haiya" }, { id: "gpt-image-2.5-reapi" }, { id: "qwen-image-global-2.1" }, { id: "qwen-image-3.0" }, { id: "gpt-image-2.5-sudorouter" }],
   isImageEditModelVisible: vi.fn(async () => true),
 }));
 vi.mock("@/lib/error-friendly", () => ({
@@ -732,6 +737,33 @@ describe("tool media integration", () => {
     expect(snapshot.aicomingGptImage25.request).not.toHaveProperty("async");
     expect(boundary.aicomingHaiyaGenerateGptImage25).toHaveBeenCalledTimes(1);
     if (failure === "storage") expect(boundary.saveRemoteFile).toHaveBeenCalledWith("data:image/png;base64,aW1hZ2U=", expect.any(String), true, { providerId: "aicoming-haiya" });
+  });
+
+  it("routes Sudorouter directly, keeps local references in order, and stores the returned image and usage", async () => {
+    const first = await upload();
+    const second = await upload();
+    boundary.sudorouterGenerateGptImage25.mockResolvedValueOnce({
+      images: ["https://cdn.test/sudorouter.png"],
+      usage: { total_tokens: 8 },
+    });
+    boundary.saveRemoteFile.mockResolvedValueOnce("/uploads/generated/sudorouter.png");
+    const result = await createImageGeneration({
+      authUserId: 7, prompt: "edit", model: "gpt-image-2.5-sudorouter", gptImage25Mode: "sunburst",
+      toolMediaIds: [second.mediaId, first.mediaId],
+    });
+    expect(boundary.sudorouterGenerateGptImage25).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "gpt-image-2.5-sunburst", n: 1 }),
+      ["/uploads/imports/source-2.png", "/uploads/imports/source-1.png"],
+    );
+    expect(boundary.kieCreateTask).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(boundary.state.generations.get(result.generationId)).toMatchObject({
+      externalProvider: "sudorouter", externalTaskId: null, status: "success", localPath: "/uploads/generated/sudorouter.png",
+    }));
+    const snapshot = JSON.parse(boundary.state.generations.get(result.generationId)!.templateData);
+    expect(snapshot).toMatchObject({
+      providerModel: "gpt-image-2.5-sunburst",
+      providerUsage: { usage: { total_tokens: 8 } },
+    });
   });
 
   it("keeps the local source and GenerationInputMedia after a real image task submission fails", async () => {

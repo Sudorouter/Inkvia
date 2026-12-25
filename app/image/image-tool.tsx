@@ -24,7 +24,7 @@ import { GptImage25OutputSettings } from "@/components/image/gpt-image-25-output
 
 import { createWorkspaceMediaQueue } from "@/lib/tool-media/workspace-media-queue";
 
-import { REAPI_GPT_IMAGE_25_MODEL_ID } from "@/lib/gpt-image-25-models";
+import { REAPI_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES, SUDOROUTER_GPT_IMAGE_25_RATIOS } from "@/lib/gpt-image-25-models";
 import { REAPI_GPT_IMAGE_25_RATIOS } from "@/lib/reapi-gpt-image-25";
 import { APIMART_GPT_IMAGE_25_MODEL_ID } from "@/lib/apimart-gpt-image-25";
 import { expandGptImage25ModelOptions, getGptImage25SelectionValue, resolveGptImage25Selection, GPT_IMAGE_25_RATIOS, isGptImageVariantModel, getGptImage25QualityOptions } from "@/lib/gpt-image-25-models";
@@ -250,6 +250,7 @@ const ASPECT_RATIO_OPTIONS_BY_MODEL: Record<ImageModelValue, FrostedSelectOption
   "gemini-3-pro-image": NANO_ASPECT_RATIO_VALUES.map((v) => ({ label: formatModelParamLabel(v), value: v })),
   "gpt-image-2": GPT_IMAGE_2_ASPECT_RATIO_VALUES.map((v) => ({ label: formatModelParamLabel(v), value: v })),
   [REAPI_GPT_IMAGE_25_MODEL_ID]: REAPI_GPT_IMAGE_25_RATIOS.map((value) => ({ label: value, value })),
+  [SUDOROUTER_GPT_IMAGE_25_MODEL_ID]: SUDOROUTER_GPT_IMAGE_25_RATIOS.map((value) => ({ label: formatModelParamLabel(value), value })),
   [AICOMING_HAIYA_GPT_IMAGE_25_MODEL_ID]: AICOMING_GPT_IMAGE_25_RATIOS.map((value) => ({ label: value, value })),
   [APIMART_GPT_IMAGE_25_MODEL_ID]: GPT_IMAGE_25_RATIOS.map((v) => ({ label: formatModelParamLabel(v), value: v })),
   [APIMART_GPT_IMAGE_26_MODEL_ID]: GPT_IMAGE_25_RATIOS.map((v) => ({ label: formatModelParamLabel(v), value: v })),
@@ -308,6 +309,7 @@ const RESOLUTION_OPTIONS_BY_MODEL: Record<ImageModelValue, FrostedSelectOption[]
     { label: "4K", value: "4K" }
   ],
   [REAPI_GPT_IMAGE_25_MODEL_ID]: ["1K", "2K", "4K"].map((value) => ({ label: value, value })),
+  [SUDOROUTER_GPT_IMAGE_25_MODEL_ID]: [{ label: "1K", value: "1K" }],
   [AICOMING_HAIYA_GPT_IMAGE_25_MODEL_ID]: ["1K", "2K", "4K"].map((value) => ({ label: value, value })),
   [APIMART_GPT_IMAGE_25_MODEL_ID]: ["1K", "2K", "4K"].map((value) => ({ label: value, value })),
   [APIMART_GPT_IMAGE_26_MODEL_ID]: ["1K", "2K", "4K"].map((value) => ({ label: value, value })),
@@ -2375,7 +2377,7 @@ export default function ImagePage({
           accept="image/*"
           items={items}
           onItemsChange={handleImageItemsChange}
-          maxFiles={isSeedream55Model(model) ? (seedream55.layerDecomposition ? 1 : 10) : model === KIE_NANO_BANANA_21_MODEL ? 10 : model === GOOGLE_NANO_BANANA_21_MODEL ? GOOGLE_NANO_BANANA_21_MAX_REFERENCES : isOpenRouterImageModel(model) ? getOpenRouterImageParams(model).maxReferences : isQwenImage3Selected ? 3 : isQwenImage21Model(model) ? 10 : isMidjourneyV8Selected ? 4 : isTuziGptImage2Selected ? 16 : isGptImage2OfficialProviderSelected ? 16 : isEasyRouterImage2Selected ? 16 : undefined}
+          maxFiles={isSeedream55Model(model) ? (seedream55.layerDecomposition ? 1 : 10) : model === KIE_NANO_BANANA_21_MODEL ? 10 : model === GOOGLE_NANO_BANANA_21_MODEL ? GOOGLE_NANO_BANANA_21_MAX_REFERENCES : model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID ? SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES : isOpenRouterImageModel(model) ? getOpenRouterImageParams(model).maxReferences : isQwenImage3Selected ? 3 : isQwenImage21Model(model) ? 10 : isMidjourneyV8Selected ? 4 : isTuziGptImage2Selected ? 16 : isGptImage2OfficialProviderSelected ? 16 : isEasyRouterImage2Selected ? 16 : undefined}
           disabled={workspaceControlsDisabled}
           previewSize="video"
           replaceOnItemDrop

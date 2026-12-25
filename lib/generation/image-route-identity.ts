@@ -4,7 +4,7 @@ import { DOUBAO_SEEDREAM_5_PRO_MODEL } from "@/lib/toolbox-models";
 import { buildOpenRouterImageRequest } from "@/lib/openrouter-image";
 import { getOpenRouterImageModel } from "@/lib/openrouter-image-params";
 import { isQwenImage3Model, normalizeQwenImage3Params } from "@/lib/qwen-image-3-models";
-import { REAPI_GPT_IMAGE_25_MODEL_ID, isGptImageVariantModel, normalizeGptImage25Mode } from "@/lib/gpt-image-25-models";
+import { REAPI_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS, isGptImageVariantModel, normalizeGptImage25Mode } from "@/lib/gpt-image-25-models";
 import { buildReapiGptImage25Request } from "@/lib/reapi-gpt-image-25";
 import { isAicomingGptImage25Model, buildAicomingHaiyaGptImage25Request } from "@/lib/aicoming-gpt-image-25";
 import { isApimartGptImageVariantModel, buildApimartGptImageVariantRequest } from "@/lib/apimart-gpt-image-25";
@@ -32,6 +32,9 @@ export function imageProviderRequestContract(input: ImageRouteInput): { provider
   // Images API n is the declared upper bound; native Google generateContent is a different contract.
   if (openRouter) { const request = buildOpenRouterImageRequest({ ...input, prompt: input.prompt || "输入能力校验" }); return { providerModel: request.body.model, declaredOutputCount: request.body.n }; }
   if (isQwenImage3Model(model)) return { providerModel: normalizeQwenImage3Params(input).providerModel };
+  if (model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID) {
+    return { providerModel: SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS[normalizeGptImage25Mode(input.gptImage25Mode)], declaredOutputCount: 1 };
+  }
   const params = { ...input, prompt: input.prompt || "输入能力校验", mode: isGptImageVariantModel(model) ? normalizeGptImage25Mode(input.gptImage25Mode, model) : undefined, outputFormat: "png" };
   if (model === REAPI_GPT_IMAGE_25_MODEL_ID) { const request = buildReapiGptImage25Request(params); return { providerModel: request.body.model, declaredOutputCount: request.body.n }; }
   if (isAicomingGptImage25Model(model)) { const request = buildAicomingHaiyaGptImage25Request(params); return { providerModel: request.body.model }; }

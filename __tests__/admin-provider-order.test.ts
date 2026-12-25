@@ -7,7 +7,7 @@ describe("shared admin provider order", () => {
   it("uses the price-page baseline regardless of old saved positions or names", () => {
     const input = [...ADMIN_PROVIDER_ORDER].reverse().map((id, sortOrder) => ({ id, name: `${sortOrder}`, sortOrder }));
     expect(sortAdminProviders(input).map(p => p.id)).toEqual(ADMIN_PROVIDER_ORDER);
-    expect(input[0].id).toBe("jiekou");
+    expect(input[0].id).toBe("sudorouter");
     expect(mergeSavedProvidersWithBuiltins(getBuiltinProviders().reverse()).map(p => p.id)).toEqual(ADMIN_PROVIDER_ORDER);
   });
 

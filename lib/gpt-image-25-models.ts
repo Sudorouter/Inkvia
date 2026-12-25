@@ -7,6 +7,29 @@ export const REAPI_GPT_IMAGE_25_MODEL_ID = "gpt-image-2.5-reapi";
 export const REAPI_GPT_IMAGE_25_LABEL = "GPT-Image-2.5（re）";
 export const REAPI_GPT_IMAGE_25_UPSTREAM_MODELS = { flare: "gpt-image-2.5-flare-official", sunburst: "gpt-image-2.5-sunburst-official" } as const;
 
+export const SUDOROUTER_PROVIDER_ID = "sudorouter";
+export const SUDOROUTER_GPT_IMAGE_25_MODEL_ID = "gpt-image-2.5-sudorouter";
+export const SUDOROUTER_GPT_IMAGE_25_LABEL = "GPT-Image-2.5（Sudorouter）";
+export const SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS = {
+  flare: "gpt-image-2.5-flare",
+  sunburst: "gpt-image-2.5-sunburst",
+} as const;
+export const SUDOROUTER_GPT_IMAGE_25_SIZES: Readonly<Record<string, string>> = {
+  auto: "auto",
+  "1:1": "1024x1024",
+  "3:2": "1536x1024",
+  "2:3": "1024x1536",
+};
+export const SUDOROUTER_GPT_IMAGE_25_RATIOS = Object.keys(SUDOROUTER_GPT_IMAGE_25_SIZES);
+export const SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES = 16;
+
+export function resolveSudorouterApiBaseUrl(baseUrl: string) {
+  const url = new URL(baseUrl);
+  const path = url.pathname.replace(/\/+$/, "");
+  url.pathname = (path.endsWith("/v1") ? path : path + "/v1") + "/";
+  return url;
+}
+
 export type GptImage25Mode = "flare" | "sunburst";
 export const GPT_IMAGE_25_BACKGROUND_OPTIONS = [
   { value: "auto", label: "自适应" },
@@ -61,10 +84,13 @@ export const GPT_IMAGE_25_QUALITY_OPTIONS = [
 export const GPT_IMAGE_25_RATIOS = ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "3:1", "1:3", "21:9", "9:21"] as const;
 
 export function isGptImageVariantModel(model: unknown) {
-  return model === APIMART_GPT_IMAGE_26_MODEL_ID || model === "gpt-image-2.5-apimart" || model === AICOMING_HAIYA_GPT_IMAGE_25_MODEL_ID || model === REAPI_GPT_IMAGE_25_MODEL_ID;
+  return model === APIMART_GPT_IMAGE_26_MODEL_ID || model === "gpt-image-2.5-apimart" || model === AICOMING_HAIYA_GPT_IMAGE_25_MODEL_ID || model === REAPI_GPT_IMAGE_25_MODEL_ID || model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID;
 }
 
-export function getGptImage25QualityOptions(_model: unknown) {
+export function getGptImage25QualityOptions(model: unknown) {
+  if (model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID) {
+    return GPT_IMAGE_25_QUALITY_OPTIONS.filter(({ value }) => value !== "xhigh" && value !== "max");
+  }
   return [...GPT_IMAGE_25_QUALITY_OPTIONS];
 }
 

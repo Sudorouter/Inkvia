@@ -52,7 +52,8 @@ import {
   normalizeTuziGptImage2Params,
 } from "@/lib/tuzi-image-params";
 import { buildReapiGptImage25Request } from "@/lib/reapi-gpt-image-25";
-import { REAPI_GPT_IMAGE_25_MODEL_ID, isGptImageVariantModel } from "@/lib/gpt-image-25-models";
+import { REAPI_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES, SUDOROUTER_PROVIDER_ID, isGptImageVariantModel } from "@/lib/gpt-image-25-models";
+import { buildSudorouterGptImage25Request, sudorouterGenerateGptImage25 } from "@/lib/sudorouter-image";
 import { isAicomingGptImage25Model, buildAicomingHaiyaGptImage25Request } from "@/lib/aicoming-gpt-image-25";
 import { isApimartGptImageVariantModel, normalizeGptImage25Mode, buildApimartGptImageVariantRequest } from "@/lib/apimart-gpt-image-25";
 import {
@@ -702,6 +703,9 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
   const gptImage25Mode = isGptImageVariantModel(model) ? normalizeGptImage25Mode(input.gptImage25Mode, model) : undefined;
   // Product output stays PNG; background is the only user-selectable output setting.
   const gptImage25Output = { background: input.background, outputFormat: animation ? "gif" : "png", ...animationSettings };
+  const sudorouterRequest = model === SUDOROUTER_GPT_IMAGE_25_MODEL_ID
+    ? buildSudorouterGptImage25Request({ prompt, mode: gptImage25Mode, quality: officialQualityTemplate, aspectRatio, ...gptImage25Output })
+    : null;
   const gptImage25Request = isApimartGptImageVariantModel(model)
     ? buildApimartGptImageVariantRequest({ model, prompt, mode: gptImage25Mode, quality: officialQualityTemplate, aspectRatio, resolution, ...gptImage25Output })
     : null;
@@ -825,7 +829,8 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
   }
 
   // Which platform receives the reference images; drives the platform-hosting / Aliyun OSS choice.
-  const mediaDeliveryTarget: MediaDeliveryTarget | null = openRouterModel ? { platform: "openrouter" }
+  const mediaDeliveryTarget: MediaDeliveryTarget | null = sudorouterRequest ? null
+    : openRouterModel ? { platform: "openrouter" }
     : isApimartMidjourneyV8 ? { platform: "apimart" }
     : qwen3Params ? { platform: "bailian", model: qwen3Params.providerModel }
     : isQwenImage21 ? { platform: "work-fisher" }
@@ -881,7 +886,7 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
         ...(qwen3Params ? { quality: qwen3Params.quality, outputCount: 1, outputFormat: "png" } : {}),
         source,
         aspectRatio: reapiGptImage25Params?.aspectRatio || aicomingGptImage25Params?.aspectRatio || midjourneyV8Params?.aspectRatio || tuziParams?.aspectRatio || gptImage2OfficialProviderParams?.aspectRatio || aspectRatio,
-        resolution: reapiGptImage25Params?.resolution || aicomingGptImage25Params?.resolution || tuziParams?.resolution || gptImage2OfficialProviderParams?.resolution || effectiveResolutionSnapshot,
+        resolution: sudorouterRequest ? "1K" : reapiGptImage25Params?.resolution || aicomingGptImage25Params?.resolution || tuziParams?.resolution || gptImage2OfficialProviderParams?.resolution || effectiveResolutionSnapshot,
         customSize: cleanString(input.customSize),
         imagePaths,
         seedream: seedreamSnapshot,
@@ -926,7 +931,7 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
       status: "running",
       localPath: null,
       model,
-      externalProvider: openRouterModel ? "openrouter" : isApimartMidjourneyV8 ? "apimart" : qwen3Params ? "bailian" : isQwenImage21 ? "work-fisher" : isAicomingHaiyaGptImage25 ? "aicoming-haiya" : isTuziGptImage2 ? "tuzi" : (isReapiGptImage2 || isReapiGptImage25) ? "reapi" : isMidjourneyV8 ? "reapi" : isAicomingHaiyaNanoBananaPro ? "aicoming-haiya" : isAicomingHaiyaGptImage2 ? "aicoming-haiya" : isEasyRouterImage ? "easyrouter" : isGoogleAiStudioModel ? "google-ai-studio" : isJiekouGptImage2 ? "jiekou" : isApimartImageModel ? "apimart" : isSeedreamModel ? "volcengine" : "kie",
+      externalProvider: sudorouterRequest ? SUDOROUTER_PROVIDER_ID : openRouterModel ? "openrouter" : isApimartMidjourneyV8 ? "apimart" : qwen3Params ? "bailian" : isQwenImage21 ? "work-fisher" : isAicomingHaiyaGptImage25 ? "aicoming-haiya" : isTuziGptImage2 ? "tuzi" : (isReapiGptImage2 || isReapiGptImage25) ? "reapi" : isMidjourneyV8 ? "reapi" : isAicomingHaiyaNanoBananaPro ? "aicoming-haiya" : isAicomingHaiyaGptImage2 ? "aicoming-haiya" : isEasyRouterImage ? "easyrouter" : isGoogleAiStudioModel ? "google-ai-studio" : isJiekouGptImage2 ? "jiekou" : isApimartImageModel ? "apimart" : isSeedreamModel ? "volcengine" : "kie",
       externalTaskId: null,
       finishedAt: null,
       } as any,
@@ -963,7 +968,9 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
     if ((isReapiGptImage2 || isAicomingHaiyaGptImage2) && imagePaths.length > 16) {
       throw new Error("GPT-Image-2 官方平台最多支持 16 张参考图");
     }
-    const uploadFolder = openRouterModel ? "openrouter-image-inputs" : isApimartMidjourneyV8 ? "apimart-image-inputs" : qwen3Params ? "bailian-qwen-image-inputs" : isQwenImage21 ? "work-fisher-image-inputs" : isSeedreamModel
+    if (sudorouterRequest && imagePaths.length > SUDOROUTER_GPT_IMAGE_25_MAX_REFERENCES) throw new Error("Sudorouter 最多支持 16 张参考图");
+    if (sudorouterRequest && input.maskUrl) throw new Error("Sudorouter 线路暂未接入遮罩编辑");
+    const uploadFolder = sudorouterRequest ? "sudorouter-image-inputs" : openRouterModel ? "openrouter-image-inputs" : isApimartMidjourneyV8 ? "apimart-image-inputs" : qwen3Params ? "bailian-qwen-image-inputs" : isQwenImage21 ? "work-fisher-image-inputs" : isSeedreamModel
       ? "seedream-inputs"
       : isTuziGptImage2
         ? "tuzi-image-inputs"
@@ -980,11 +987,12 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
             : isApimartImageModel
               ? "apimart-image-inputs"
               : "kie-image-edit-inputs";
+    const useLocalImagePaths = isTuziGptImage2 || Boolean(sudorouterRequest);
     const preparedLegacyInputs = await Promise.all(legacyPaths.map(async (localPath, index) => ({
       manifestPath: legacySourcePaths[index],
       kind: "image",
       localPath,
-      modelUrl: isGoogleAiStudioModel || isTuziGptImage2
+      modelUrl: isGoogleAiStudioModel || useLocalImagePaths
         ? localPath
         : await mapImagePathToPublicUrl(localPath, uploadFolder, mediaDeliveryTarget),
     })));
@@ -992,10 +1000,10 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
       manifest: input.inputManifest,
       toolMediaInputs: claimedToolMedia,
       legacyInputs: preparedLegacyInputs,
-    }), uploadFolder, isGoogleAiStudioModel || isTuziGptImage2 ? null : mediaDeliveryTarget);
+    }), uploadFolder, isGoogleAiStudioModel || useLocalImagePaths ? null : mediaDeliveryTarget);
     if (isVolcSeedream55) for (const media of orderedInputs) await validateVolcSeedream55Reference(media.localPath, input.seedream55?.layerDecomposition === true);
     if (isSeedream55) for (const media of orderedInputs) await validateSeedream55Reference(media.localPath);
-    const uploadedUrls = orderedInputs.map((media) => isTuziGptImage2 ? media.localPath : media.modelUrl);
+    const uploadedUrls = orderedInputs.map((media) => useLocalImagePaths ? media.localPath : media.modelUrl);
     if (uploadedUrls.length !== imagePaths.length) {
       throw new ToolMediaInputError("素材数量与界面顺序不一致，请重新提交");
     }
@@ -1011,6 +1019,7 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
         providerModel,
         ...googleSettings,
         ...(qwen3Params ? { quality: qwen3Params.quality, outputCount: 1, outputFormat: "png" } : {}),
+        ...(sudorouterRequest ? { gptImage25Mode, quality: sudorouterRequest.quality, outputCount: 1, background: sudorouterRequest.background || "auto", outputFormat: sudorouterRequest.output_format || "png" } : {}),
         source,
         aspectRatio,
         resolution: effectiveResolutionSnapshot,
@@ -1033,7 +1042,7 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
     );
 
     const preserveAgentImages = async (images: string[], provider: string, template: Record<string, any>) => {
-      const recoveryTemplate = ["google-ai-studio", "openrouter", "tuzi", "easyrouter", "aicoming-haiya"].includes(provider)
+      const recoveryTemplate = ["google-ai-studio", "openrouter", "tuzi", "easyrouter", "aicoming-haiya", SUDOROUTER_PROVIDER_ID].includes(provider)
         ? { ...template, billing: { ...template.billing, childBillable: false } } : template;
       await prepareAgentImageRecovery(images, recoveryTemplate, {
         preserveDuplicates: isVolcSeedream55,
@@ -1650,31 +1659,39 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
       return { generationId: record.id, taskId: submitted.taskId, status: "running" };
     }
 
-    if (isAicomingHaiyaGptImage25) {
-      if (uploadedUrls.length > 16) throw new Error("AIComing 图片模型最多支持 16 张参考图");
-      const generationInput = { prompt, mode: gptImage25Mode, ...aicomingGptImage25Params!, imageUrls: uploadedUrls, requestKey: input.requestKey || `generation-${record.id}` };
-      const request = buildAicomingHaiyaGptImage25Request(generationInput);
+    if (sudorouterRequest || isAicomingHaiyaGptImage25) {
+      if (!sudorouterRequest && uploadedUrls.length > 16) throw new Error("AIComing 图片模型最多支持 16 张参考图");
+      const providerId = sudorouterRequest ? SUDOROUTER_PROVIDER_ID : "aicoming-haiya";
+      const providerName = sudorouterRequest ? "Sudorouter" : "Haiya";
+      const generationInput = { prompt, mode: gptImage25Mode, ...aicomingGptImage25Params, imageUrls: uploadedUrls, requestKey: input.requestKey || `generation-${record.id}` };
+      const request = sudorouterRequest ?? buildAicomingHaiyaGptImage25Request(generationInput).body;
+      const snapshotKey = sudorouterRequest ? "sudorouterGptImage25" : "aicomingGptImage25";
       const templateData = JSON.stringify({
         ...JSON.parse(record.templateData || "{}"),
-        aicomingGptImage25: { providerModel, mode: gptImage25Mode, transport: "sync", request: request.body },
+        [snapshotKey]: { providerModel, mode: gptImage25Mode, transport: "sync", request },
       });
       // Keep externalTaskId null: the polling finalizer must not query a fabricated upstream task ID.
       await prisma.generation.update({ where: { id: record.id }, data: { templateData, errorMsg: null } });
       syncAdminAssetFeed(record.id);
       void (async () => {
         try {
-          const generated = await aicomingHaiyaGenerateGptImage25(generationInput);
-          if (input.agentOutputContract) { await preserveAgentImages(generated.images, "aicoming-haiya", JSON.parse(templateData)); return; }
+          const generated = sudorouterRequest
+            ? await sudorouterGenerateGptImage25(sudorouterRequest, uploadedUrls)
+            : await aicomingHaiyaGenerateGptImage25(generationInput);
+          const template = "usage" in generated && generated.usage != null
+            ? await persistGenerationProviderUsage({ ...record, templateData }, { usage: generated.usage })
+            : JSON.parse(templateData);
+          if (input.agentOutputContract) { await preserveAgentImages(generated.images, providerId, template); return; }
           const first = cleanString(dedupeOutputImages(generated.images)[0]);
-          if (!first) throw new Error("海牙 GPT-Image-2.5 未返回可用图片");
-          const localPath = await saveRemoteFile(first, outputFolder, /^data:/i.test(first), { providerId: "aicoming-haiya" });
+          if (!first) throw new Error(sudorouterRequest ? "Sudorouter 未返回可用图片" : "海牙 GPT-Image-2.5 未返回可用图片");
+          const localPath = await saveRemoteFile(first, outputFolder, /^data:/i.test(first), { providerId });
           await prisma.generation.update({
             where: { id: record.id },
             data: { status: "success", localPath, errorMsg: null, finishedAt: new Date() },
           });
           void upsertUsageLedgerForGenerationId(record.id).catch(() => null);
           syncAdminAssetFeed(record.id);
-          await Logger.api("aicoming_request", `Image edit task ${record.id} completed on Haiya`, "success", Date.now() - startTime, { model, providerModel, generationId: record.id, transport: "sync", n: 1 }, userId);
+          await Logger.api(sudorouterRequest ? "sudorouter_request" : "aicoming_request", `Image edit task ${record.id} completed on ${providerName}`, "success", Date.now() - startTime, { model, providerModel, generationId: record.id, transport: "sync", n: 1 }, userId);
         } catch (error: any) {
           if (error instanceof AgentOutputSavePendingError) return;
           const rawMsg = providerFailureText(error, "Generation failed");
@@ -1686,7 +1703,7 @@ async function createImageGenerationOnce(input: CreateImageGenerationInput): Pro
           });
           void upsertUsageLedgerForGenerationId(record.id).catch(() => null);
           syncAdminAssetFeed(record.id);
-          await Logger.generation("task_failed", `Image edit task ${record.id} failed on Haiya: ${rawMsg}`, "error", record.id, { model, providerModel, transport: "sync", duration: Date.now() - startTime }, userId);
+          await Logger.generation("task_failed", `Image edit task ${record.id} failed on ${providerName}: ${rawMsg}`, "error", record.id, { model, providerModel, transport: "sync", duration: Date.now() - startTime }, userId);
         }
       })();
       return { generationId: record.id, taskId: String(record.id), status: "running" };

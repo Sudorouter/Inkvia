@@ -5,7 +5,7 @@ import { VOLC_ASR_MODEL_ID, VOLC_ASR_MODEL_LABEL } from "@/lib/volcengine-asr-mo
 import { KIE_NANO_BANANA_21_MODEL, APIMART_NANO_BANANA_21_MODEL, APIMART_NANO_BANANA_21_UPSTREAM } from "@/lib/nano-banana-21-providers";
 import { GOOGLE_NANO_BANANA_21_MODEL } from "@/lib/google-nano-banana-21";
 import { OPENROUTER_IMAGE_MODELS } from "@/lib/openrouter-image-params";
-import { REAPI_GPT_IMAGE_25_MODEL_ID, REAPI_GPT_IMAGE_25_LABEL, REAPI_GPT_IMAGE_25_UPSTREAM_MODELS, type GptImage25VariantOptions } from "@/lib/gpt-image-25-models";
+import { REAPI_GPT_IMAGE_25_MODEL_ID, REAPI_GPT_IMAGE_25_LABEL, REAPI_GPT_IMAGE_25_UPSTREAM_MODELS, SUDOROUTER_GPT_IMAGE_25_MODEL_ID, SUDOROUTER_GPT_IMAGE_25_LABEL, SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS, SUDOROUTER_PROVIDER_ID, type GptImage25VariantOptions } from "@/lib/gpt-image-25-models";
 import { APIMART_GPT_IMAGE_25_MODEL_ID, APIMART_GPT_IMAGE_25_LABEL, APIMART_GPT_IMAGE_25_UPSTREAM_MODELS } from "@/lib/apimart-gpt-image-25";
 import { sora2Models, type Sora2ResolutionValue } from "@/lib/sora2";
 import {
@@ -44,7 +44,7 @@ export const DOUBAO_SEEDREAM_5_PRO_MODEL = "doubao-seedream-5.0-pro";
 export const DOUBAO_SEEDREAM_5_LITE_MODEL = "doubao-seedream-5.0-lite";
 
 export type ToolboxModelCategory = "face" | "image" | "video" | "audio";
-export type ToolboxModelProvider = "openrouter" | "work-fisher" | "kie" | "volcengine" | "volcengine-speech" | "google-ai-studio" | "apimart" | "jiekou" | "easyrouter" | "reapi" | "aicoming-haiya" | "minimax" | "tuzi" | "bailian";
+export type ToolboxModelProvider = typeof SUDOROUTER_PROVIDER_ID | "openrouter" | "work-fisher" | "kie" | "volcengine" | "volcengine-speech" | "google-ai-studio" | "apimart" | "jiekou" | "easyrouter" | "reapi" | "aicoming-haiya" | "minimax" | "tuzi" | "bailian";
 
 export type ToolboxModelDefinition = GptImage25VariantOptions & {
   id: string;
@@ -63,7 +63,7 @@ export type ToolboxModelDefinition = GptImage25VariantOptions & {
 };
 
 export type ImageEditModelDefinition = ToolboxModelDefinition & {
-  provider: "openrouter" | "bailian" | "work-fisher" | "kie" | "volcengine" | "google-ai-studio" | "apimart" | "jiekou" | "easyrouter" | "reapi" | "aicoming-haiya" | "tuzi";
+  provider: typeof SUDOROUTER_PROVIDER_ID | "openrouter" | "bailian" | "work-fisher" | "kie" | "volcengine" | "google-ai-studio" | "apimart" | "jiekou" | "easyrouter" | "reapi" | "aicoming-haiya" | "tuzi";
   category: "image";
 };
 
@@ -77,6 +77,7 @@ export const IMAGE_EDIT_MODEL_DEFINITIONS: ImageEditModelDefinition[] = [
   { id: APIMART_SEEDREAM_55_MODEL, label: "Seedream-5.5（am）", provider: "apimart", category: "image", upstreamModelId: APIMART_SEEDREAM_55_UPSTREAM },
   { id: APIMART_NANO_BANANA_PRO_MODEL_ID, label: "nano-banana-pro（am）", provider: "apimart", category: "image", upstreamModelId: APIMART_NANO_BANANA_PRO_UPSTREAM_MODEL },
   { id: REAPI_GPT_IMAGE_25_MODEL_ID, label: REAPI_GPT_IMAGE_25_LABEL, provider: "reapi", category: "image", upstreamModelId: REAPI_GPT_IMAGE_25_UPSTREAM_MODELS.flare, upstreamModelIds: Object.values(REAPI_GPT_IMAGE_25_UPSTREAM_MODELS) },
+  { id: SUDOROUTER_GPT_IMAGE_25_MODEL_ID, label: SUDOROUTER_GPT_IMAGE_25_LABEL, provider: SUDOROUTER_PROVIDER_ID, category: "image", upstreamModelId: SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS.flare, upstreamModelIds: Object.values(SUDOROUTER_GPT_IMAGE_25_UPSTREAM_MODELS) },
   { id: APIMART_MIDJOURNEY_V8_MODEL_ID, label: APIMART_MIDJOURNEY_V8_MODEL_LABEL, provider: "apimart", category: "image", upstreamModelId: MIDJOURNEY_V8_UPSTREAM_MODEL },
   { id: MIDJOURNEY_V8_MODEL_ID, label: MIDJOURNEY_V8_MODEL_LABEL, provider: "reapi", category: "image", upstreamModelId: MIDJOURNEY_V8_UPSTREAM_MODEL },
   {
