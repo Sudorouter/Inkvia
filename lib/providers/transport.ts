@@ -67,7 +67,11 @@ export type ProviderRequestContext = Readonly<{
   decision: Readonly<ProviderEgressDecision>;
 }>;
 
-type ProviderTransportOptions = { purpose?: "api" | "media" };
+type ProviderTransportOptions = {
+  purpose?: "api" | "media";
+  /** A catalog model ID that may appear in upstream error diagnostics. */
+  publicModelId?: string;
+};
 
 export function createProviderEgressDecision(
   provider: ProviderEgressInput,
@@ -544,7 +548,7 @@ export async function axiosWithProviderEgress<T = unknown, D = unknown>(
   config: AxiosRequestConfig<D>,
   options: ProviderTransportOptions = {},
 ): Promise<AxiosResponse<T, D>> {
-  const sensitiveValues = collectProviderRequestSecrets(decision, config);
+  const sensitiveValues = collectProviderRequestSecrets(decision, config, options.publicModelId);
   try {
     return await isolatedAxios.request<T, AxiosResponse<T, D>, D>(
       buildAxiosRequestConfig(decision, config, options),
@@ -578,13 +582,13 @@ function addSensitiveValue(values: Set<string>, raw: unknown): void {
   } catch {}
 }
 
-function collectValueLeaves(value: unknown, values: Set<string>, depth = 0): void {
+function collectValueLeaves(value: unknown, values: Set<string>, depth = 0, publicModelId?: string): void {
   if (depth > 6 || values.size >= 128 || value === null || value === undefined) return;
   if (typeof value === "string") {
     const trimmed = value.trim();
     if ((trimmed.startsWith("{") || trimmed.startsWith("[")) && trimmed.length <= 1_000_000) {
       try {
-        collectValueLeaves(JSON.parse(trimmed), values, depth + 1);
+        collectValueLeaves(JSON.parse(trimmed), values, depth + 1, publicModelId);
         return;
       } catch {}
     }
@@ -601,7 +605,8 @@ function collectValueLeaves(value: unknown, values: Set<string>, depth = 0): voi
     return;
   }
   for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 128)) {
-    addSensitiveValue(values, key);
+    if (key !== "model" && key !== "type") addSensitiveValue(values, key);
+    if (key === "model" && item === publicModelId) continue;
     collectValueLeaves(item, values, depth + 1);
   }
 }
@@ -609,6 +614,7 @@ function collectValueLeaves(value: unknown, values: Set<string>, depth = 0): voi
 function collectProviderRequestSecrets(
   decision: ProviderEgressDecision,
   config: AxiosRequestConfig,
+  publicModelId?: string,
 ): string[] {
   const values = new Set<string>();
   if (decision.mode === "proxy") {
@@ -626,7 +632,7 @@ function collectProviderRequestSecrets(
     if (isSensitiveHeader(name)) addSensitiveValue(values, String(value));
   }
   collectValueLeaves(config.params, values);
-  collectValueLeaves(config.data, values);
+  collectValueLeaves(config.data, values, 0, publicModelId);
   collectValueLeaves(config.auth, values);
   return [...values].sort((left, right) => right.length - left.length);
 }

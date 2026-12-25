@@ -9,6 +9,7 @@ import axios from "axios";
 import { HttpProxyAgent } from "http-proxy-agent";
 import { ProxyAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { providerFailureText } from "@/lib/providers/failure-capture";
 
 vi.mock("server-only", () => ({}));
 const fixtureOrigins = vi.hoisted(() => new Set<string>());
@@ -491,6 +492,45 @@ describe("provider transport integration", () => {
     expect(received[0]?.["x-api-key"]).toBeUndefined();
     expect(received[0]?.cookie).toBeUndefined();
     expect(received[0]?.["x-safe-header"]).toBe("preserved");
+  });
+
+  it("preserves a public model ID and error code in diagnostics without exposing private request data", async () => {
+    const model = "doubao-seedance-2-0-fast";
+    const prompt = "private prompt from the request";
+    const apiKey = "private-provider-key";
+    const mediaUrl = "https://media.example/signed-input?signature=private-signature";
+    let receivedBody: string | undefined;
+    const origin = await createOrigin((req, res) => {
+      req.setEncoding("utf8");
+      let body = "";
+      req.on("data", (chunk) => { body += chunk; });
+      req.on("end", () => {
+        receivedBody = body;
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: {
+          code: "model_not_found",
+          type: "new_api_error",
+          message: `分组 auto 下模型 ${JSON.parse(body).model} 无可用渠道（distributor） (request id: req_fixture_123)`,
+          echo: `${prompt} ${apiKey} ${mediaUrl} private-signature`,
+        } }));
+      });
+    });
+
+    const error = await axiosWithProviderEgress(direct(), {
+      url: `${origin.url}/api/v3/contents/generations/tasks`,
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      data: { model, content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: mediaUrl } }] },
+    }, { publicModelId: model }).catch((error) => error);
+
+    expect(JSON.parse(receivedBody ?? "{}").model).toBe(model);
+    const diagnostic = providerFailureText(error);
+    expect(diagnostic).toContain("HTTP 400 | code=model_not_found | requestId=req_fixture_123");
+    expect(diagnostic).toContain(`模型 ${model} 无可用渠道`);
+    expect(diagnostic).toContain('"type":"new_api_error"');
+    for (const value of [prompt, apiKey, mediaUrl, "private-signature"]) {
+      expect(diagnostic).not.toContain(value);
+    }
   });
 
   it("fails closed on a TLS validation error without issuing an HTTP request to the origin", async () => {

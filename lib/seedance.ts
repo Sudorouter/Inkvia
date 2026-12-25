@@ -3,12 +3,14 @@ import { getVolcengineArkBaseUrl } from "@/lib/config";
 import { resolvedProviderApiKey } from "@/lib/providers/resolve";
 import { providerErrorSensitiveValues, sanitizeProviderErrorFields } from "@/lib/providers/error-safety";
 import { attachProviderFailureContext } from "@/lib/providers/failure-capture";
+import { getProviderUpstreamModelId } from "@/lib/toolbox-models";
 import {
   axiosWithProviderEgress,
   resolveProviderRequestContext,
 } from "@/lib/providers/transport";
 import {
   isSeedance20VideoModel,
+  isVolcengineVideoModel,
   modelSupportsGenerateAudio,
   SEEDANCE_25_MODEL_ID,
   type SeedanceOmniReferenceTaskType,
@@ -158,9 +160,10 @@ function buildContent(input: SeedanceCreateTaskInput): object[] {
 
 export async function seedanceCreateTask(input: SeedanceCreateTaskInput): Promise<SeedanceTaskDetail> {
   const { baseUrl, apiKey, decision } = await resolveSeedanceEndpoint();
+  const upstreamModelId = getProviderUpstreamModelId("volcengine", input.model);
 
   const body: Record<string, unknown> = {
-    model: input.model,
+    model: upstreamModelId,
     content: buildContent(input)
   };
 
@@ -196,6 +199,8 @@ export async function seedanceCreateTask(input: SeedanceCreateTaskInput): Promis
       data: body,
       headers: getHeaders(apiKey),
       timeout: 60000,
+    }, {
+      publicModelId: isVolcengineVideoModel(input.model) ? upstreamModelId : undefined,
     });
     return sanitizeProviderErrorFields(response.data, sensitiveValues) as SeedanceTaskDetail;
   } catch (error) {

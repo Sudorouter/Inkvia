@@ -185,6 +185,7 @@ describe("built-in generation adapters use saved provider endpoints", () => {
         headers: expect.objectContaining({ Authorization: "Bearer saved-volcengine-key" }),
         timeout: 60000,
       }),
+      { publicModelId: "doubao-seedance-2-0" },
     );
     expect(mocks.axiosWithProviderEgress).toHaveBeenNthCalledWith(
       2,

@@ -73,8 +73,8 @@ describe("Seedance 2.5 catalog isolation", () => {
     expect(sora2Models.some((model) => model.id === "doubao-seedance-1-5-pro-251215")).toBe(false);
   });
 
-  it("backfills only Seedance 2.5 into a saved Volcengine model list", () => {
-    const savedVideoModels = ["doubao-seedance-2-0-260128"];
+  it("normalizes a saved Volcengine model list and backfills only Seedance 2.5", () => {
+    const savedVideoModels = ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"];
     const providers = mergeSavedProvidersWithBuiltins([{
       id: "volcengine",
       name: "火山引擎",
@@ -91,7 +91,7 @@ describe("Seedance 2.5 catalog isolation", () => {
     }]);
 
     expect(providers.find((provider) => provider.id === "volcengine")?.videoModels).toEqual([
-      ...savedVideoModels,
+      "doubao-seedance-2-0",
       SEEDANCE_25_MODEL,
     ]);
   });

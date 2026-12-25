@@ -73,12 +73,17 @@ describe("Seedance 2.5 official request contract", () => {
           output_format: "mov",
         },
       }),
+      { publicModelId: "doubao-seedance-2-5-260628" },
     );
   });
 
-  it("keeps the existing 2.0 payload unchanged apart from accepting reference audio content", async () => {
+  it.each([
+    ["doubao-seedance-2-0-260128", "doubao-seedance-2-0"],
+    ["doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-fast"],
+    ["doubao-seedance-2-0-mini-260615", "doubao-seedance-2-0-mini"],
+  ] as const)("sends %s as %s with the existing 2.0 request parameters", async (model, upstreamModelId) => {
     await seedanceCreateTask({
-      model: "doubao-seedance-2-0-260128",
+      model,
       prompt: "按参考画面和音频生成视频",
       inputMode: "multimodal",
       mediaFiles: [
@@ -92,8 +97,9 @@ describe("Seedance 2.5 official request contract", () => {
     } as any);
 
     const request = mocks.axiosWithProviderEgress.mock.calls[0][1];
+    expect(mocks.axiosWithProviderEgress.mock.calls[0][2]).toEqual({ publicModelId: upstreamModelId });
     expect(request.data).toEqual({
-      model: "doubao-seedance-2-0-260128",
+      model: upstreamModelId,
       content: [
         { type: "text", text: "按参考画面和音频生成视频" },
         { type: "image_url", role: "reference_image", image_url: { url: "https://cdn.example/reference.png" } },

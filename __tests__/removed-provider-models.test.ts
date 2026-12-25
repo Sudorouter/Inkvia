@@ -96,8 +96,8 @@ describe("removed provider models", () => {
     const volcengine = builtins.find((p) => p.id === "volcengine")!;
     const retired = ["doubao-seedance-1-5-pro-251215", "doubao-seedance-1-0-pro-250528"];
     expect(volcengine.videoModels).toEqual([
-      "doubao-seedance-2-0-260128", "doubao-seedance-2-5-260628",
-      "doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-mini-260615",
+      "doubao-seedance-2-0", "doubao-seedance-2-5-260628",
+      "doubao-seedance-2-0-fast", "doubao-seedance-2-0-mini",
     ]);
     const old = { ...volcengine, apiKey: "saved-volcengine-key", videoModels: [...volcengine.videoModels, ...retired] };
     const providers = mergeSavedProvidersWithBuiltins([old]);
