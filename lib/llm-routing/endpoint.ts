@@ -3,6 +3,7 @@ import { resolveReapiLlmBaseUrl } from "@/lib/reapi-llm-models";
 import { resolveBailianLlmBaseUrl } from "@/lib/bailian-llm-models";
 import { resolveVolcengineLlmBaseUrl } from "@/lib/volcengine-llm-models";
 import { resolveBigModelLlmBaseUrl } from "@/lib/bigmodel-llm-models";
+import { resolveSudorouterApiBaseUrl, SUDOROUTER_PROVIDER_ID } from "@/lib/gpt-image-25-models";
 
 type EndpointProvider = Pick<
   ProviderConfig | ResolvedProvider,
@@ -67,10 +68,10 @@ export function resolveLlmEndpoint(provider: EndpointProvider, modelId: string):
       : provider.id === "volcengine" && template === "chat/completions" ? resolveVolcengineLlmBaseUrl(provider.baseUrl) : provider.baseUrl;
     const base = new URL(baseUrl);
     if (!/^https?:$/.test(base.protocol)) return { ok: false, reason: "invalid-endpoint" };
-    return {
-      ok: true,
-      url: `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`,
-    };
+    const url = provider.id === SUDOROUTER_PROVIDER_ID && template === "chat/completions"
+      ? new URL(path, resolveSudorouterApiBaseUrl(baseUrl)).toString()
+      : `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+    return { ok: true, url };
   } catch {
     return { ok: false, reason: "invalid-endpoint" };
   }

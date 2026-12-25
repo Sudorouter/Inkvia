@@ -194,6 +194,16 @@ describe("LLM endpoint templates", () => {
   });
 
   it.each([
+    ["https://hk.sudorouter.ai/", undefined, "https://hk.sudorouter.ai/v1/chat/completions"],
+    ["https://hk.sudorouter.ai/v1/", "chat/completions", "https://hk.sudorouter.ai/v1/chat/completions"],
+    ["https://hk.sudorouter.ai/gateway/", "chat/completions", "https://hk.sudorouter.ai/gateway/v1/chat/completions"],
+    ["https://hk.sudorouter.ai/", "api/{model}/chat", "https://hk.sudorouter.ai/api/gpt-6.2-sol/chat"],
+  ])("resolves Sudorouter base %s with template %s", (baseUrl, llmEndpointTemplate, url) => {
+    expect(resolveLlmEndpoint(provider({ id: "sudorouter", baseUrl, llmEndpointTemplate }), "gpt-6.2-sol"))
+      .toEqual({ ok: true, url });
+  });
+
+  it.each([
     "https://evil.test/chat/completions",
     "../chat/completions",
     "%2e%2e/chat/completions",
@@ -438,6 +448,34 @@ describe("OpenAI Chat Completions gateway", () => {
     await expect(callLlmForScenario(route, [{ role: "user", content: "hello" }]))
       .resolves.toMatchObject({ text: "adapter-ok" });
     expect(mocks.fetchWithProviderEgress).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the Sudorouter canvas node override to the versioned chat API", async () => {
+    const modelId = "gpt-6.2-sol";
+    const override = { providerId: "sudorouter", modelId };
+    const saved = provider({
+      id: override.providerId,
+      baseUrl: "https://hk.sudorouter.ai/",
+      llmProtocol: "openai-chat",
+      llmEndpointTemplate: "chat/completions",
+      chatModels: [modelId],
+    });
+    mocks.findUnique.mockImplementation(async ({ where }) => where.key === "providers.registry"
+      ? { value: JSON.stringify([saved]) }
+      : null);
+    const apiUrl = "https://hk.sudorouter.ai/v1/chat/completions";
+    mocks.fetchWithProviderEgress.mockImplementation(async (_decision, url) => url === apiUrl
+      ? Response.json({ choices: [{ message: { content: "canvas reply" } }] })
+      : new Response("<!doctype html><title>Sudorouter</title>", { headers: { "Content-Type": "text/html" } }));
+
+    const resolved = await resolveLlmRoute("canvas.chat", override);
+    if (resolved.status !== "ready" || !resolved.route) throw new Error(`Unexpected route status ${resolved.status}`);
+    await expect(callLlmForScenario(resolved.route, messages)).resolves.toMatchObject({
+      text: "canvas reply",
+      route: { ...override, source: "node-override" },
+    });
+    expect(mocks.fetchWithProviderEgress).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(mocks.fetchWithProviderEgress.mock.calls[0][2].body)).toMatchObject({ model: modelId, messages });
   });
 
   it.each([
